@@ -23,6 +23,9 @@ class Borders: SKNode {
         middleBorder,
         middleLeftCorner,
         middleRightCorner,
+        footerBorder,
+        footerLeftCorner,
+        footerRightCorner,
         topLeftBorder,
         topRightBorder,
         bottomLeftCorner,
@@ -31,9 +34,14 @@ class Borders: SKNode {
     var background: SKSpriteNode!
     var filler: SKSpriteNode!
 
-    init(sceneSize: CGSize, scale: CGFloat) {
+    /// Whether to draw the footer divider that closes the board frame above the button strip.
+    /// Disabled for the themes-settings preview, which has no footer.
+    private let includesFooter: Bool
+
+    init(sceneSize: CGSize, scale: CGFloat, includesFooter: Bool = true) {
         self.sceneSize = sceneSize
         self.scale = scale
+        self.includesFooter = includesFooter
         super.init()
 
         addNodes()
@@ -45,11 +53,15 @@ class Borders: SKNode {
         let minY = -sceneSize.height / 2
         let maxY = sceneSize.height / 2
 
+        // The board's bottom edge: the bottom border (12pt) plus the footer compartment
+        // sit below it. The footer divider is drawn here, right under the last row of tiles.
+        let boardBottomY = minY + (12 + GameScene.footerHeight) * scale
+
         background = makeNode(
             texture: ThemeManager.shared.current.borders.filler,
             position: CGPoint(x: minX, y: maxY),
             xScale: sceneSize.width,
-            yScale: 66 * scale
+            yScale: sceneSize.height
         )
 
         topLeftCorner = makeNode(
@@ -150,6 +162,37 @@ class Borders: SKNode {
             )
         )
 
+        // Footer divider: mirrors the header's middle divider, closing the board frame just
+        // below the last row of tiles so the Hint / Continue buttons sit in their own compartment.
+        if includesFooter {
+            footerBorder = makeNode(
+                texture: ThemeManager.shared.current.borders.borderMiddle,
+                position: CGPoint(x: minX, y: boardBottomY),
+                xScale: sceneSize.width,
+                zPosition: 2
+            )
+
+            footerLeftCorner = makeNode(
+                texture: ThemeManager.shared.current.borders.cornerMiddleLeft,
+                position: CGPoint(x: minX, y: boardBottomY),
+                zPosition: 3
+            )
+
+            footerRightCorner = makeNode(
+                texture: ThemeManager.shared.current.borders.cornerMiddleRight,
+                position: CGPoint(
+                    x: maxX - ThemeManager.shared.current.borders.cornerMiddleRight.size().width
+                        * scale,
+                    y: boardBottomY
+                ),
+                zPosition: 3
+            )
+
+            self.addChild(footerBorder)
+            self.addChild(footerLeftCorner)
+            self.addChild(footerRightCorner)
+        }
+
         filler = makeNode(
             texture: ThemeManager.shared.current.borders.filler,
             position: CGPoint(
@@ -223,6 +266,11 @@ class Borders: SKNode {
         rightBorder.texture = theme.borders.borderRight
         bottomLeftCorner.texture = theme.borders.cornerBottomLeft
         bottomRightCorner.texture = theme.borders.cornerBottomRight
+        if includesFooter {
+            footerBorder.texture = theme.borders.borderMiddle
+            footerLeftCorner.texture = theme.borders.cornerMiddleLeft
+            footerRightCorner.texture = theme.borders.cornerMiddleRight
+        }
         filler.texture = theme.borders.filler
     }
 

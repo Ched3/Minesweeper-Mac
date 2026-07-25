@@ -121,12 +121,93 @@ extension GameScene {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.charactersIgnoringModifiers?.lowercased() == "r" {
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "r":
             mainButton.set(state: .Happy)
             newGame()
-        } else {
+        case "x":
+            // Left click: reveal the tile under the cursor
+            if let name = tileNameUnderCursor() {
+                keyRevealTile(named: name)
+            }
+        case "z":
+            // Right click: flag the tile under the cursor
+            if let name = tileNameUnderCursor() {
+                keyFlagTile(named: name)
+            }
+        default:
             super.keyDown(with: event)
         }
+    }
+
+    /// Returns the name of the tile currently under the mouse cursor, or nil if the cursor
+    /// isn't over a tile. Used to map keyboard input onto the hovered tile.
+    private func tileNameUnderCursor() -> String? {
+        guard let view = self.view, let window = view.window else { return nil }
+        let windowPoint = window.mouseLocationOutsideOfEventStream
+        let viewPoint = view.convert(windowPoint, from: nil)
+        let scenePoint = convertPoint(fromView: viewPoint)
+        let nodesAtPoint = self.nodes(at: scenePoint)
+        return tileName(from: nodesAtPoint) ?? nodesAtPoint.first?.name
+    }
+
+    /// Reveals (or chords) the given tile, mirroring a left-click release.
+    private func keyRevealTile(named name: String) {
+        guard isTileName(name) else { return }
+        if gameState == .Won || gameState == .Lost { return }
+
+        clearHintIfActive()
+
+        let coords = convertLocation(name: name)
+        let tile = board.tileAt(r: coords[0], c: coords[1])!
+
+        let isChordAction = tile.state == .Uncovered && tile.isNumber()
+        if tile.state == .Flagged && !isChordAction { return }
+
+        if gameState == .Unstarted {
+            gameTimer.start()
+            gameState = .InProgress
+        }
+
+        let snapshot = board.captureSnapshot(
+            elapsedTime: gameTimer.elapsedTime,
+            mineCounter: mineCounter.mines
+        )
+        if board.revealAt(r: coords[0], c: coords[1], isChord: isChordAction) {
+            lastSnapshot = snapshot
+            finishGame(won: false)
+        } else if board.revealedTiles == rows * cols - mines {
+            finishGame(won: true)
+        }
+        mainButton.set(state: .Happy)
+    }
+
+    /// Toggles the flag/question state of the given tile, mirroring a right-click.
+    private func keyFlagTile(named name: String) {
+        guard isTileName(name) else { return }
+        if gameState == .Won || gameState == .Lost { return }
+
+        let coords = convertLocation(name: name)
+        let tile = board.tileAt(r: coords[0], c: coords[1])!
+
+        if tile.state == .Flagged {
+            if Defaults[.General.questions] {
+                board.setAt(r: coords[0], c: coords[1], state: .Question)
+            } else {
+                board.setAt(r: coords[0], c: coords[1], state: .Covered)
+            }
+            mineCounter.increment()
+        } else if tile.state == .Covered {
+            board.setAt(r: coords[0], c: coords[1], state: .Flagged)
+            mineCounter.decrement()
+        } else if tile.state == .Question {
+            board.setAt(r: coords[0], c: coords[1], state: .Covered)
+        }
+
+        tile.clearHintOverlay()
+
+        NotificationCenter.default.post(name: .updateStat, object: nil, userInfo: ["Effective": 0])
+        NotificationCenter.default.post(name: .updateStat, object: nil, userInfo: ["Right": 0])
     }
 
     override func rightMouseDown(with event: NSEvent) {

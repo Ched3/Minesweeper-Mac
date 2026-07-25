@@ -18,6 +18,12 @@ enum GameState {
 
 class GameScene: SKScene {
 
+    /// Height (in unscaled points) of the footer compartment below the board that holds the
+    /// Hint / Continue buttons. Shared with the window sizing in `ViewController`, the board's
+    /// vertical offset in `Board`, and the footer divider in `Borders` so the layout stays in
+    /// sync. Sized to fit the 11pt divider plus the 26pt button with a little padding.
+    static let footerHeight: CGFloat = 44
+
     var gameState: GameState = .Unstarted
 
     var board: Board
@@ -51,7 +57,7 @@ class GameScene: SKScene {
         self.isThemePreview = isThemePreview
         self.gameMode = gameMode
 
-        borders = Borders(sceneSize: size, scale: scale)
+        borders = Borders(sceneSize: size, scale: scale, includesFooter: !isThemePreview)
         board = Board(
             scale: scale, rows: rows, cols: cols, mines: mines, minesLayout: minesLayout,
             isThemePreview: isThemePreview, gameMode: gameMode)
@@ -63,9 +69,11 @@ class GameScene: SKScene {
 
         hintOverlay = HintOverlay(board: board)
         hintButton = GameButton(
-            title: "", name: "Hint Button", sceneSize: size, scale: scale)
+            title: "", name: "Hint Button", sceneSize: size, scale: scale,
+            iconSymbol: "lightbulb.fill")
         continueButton = GameButton(
-            title: "Continue", name: "Continue Button", sceneSize: size, scale: scale)
+            title: "Continue", name: "Continue Button", sceneSize: size, scale: scale,
+            iconSymbol: "play.fill")
         continueButton.isHiddenButton = true
 
         NotificationCenter.default.addObserver(
@@ -89,7 +97,7 @@ class GameScene: SKScene {
             self.addChild(hintButton)
             self.addChild(continueButton)
             updateButtonsForGameState()
-            layoutHeaderButtons()
+            layoutFooterButtons()
         }
         self.addChild(board.node)
 
@@ -119,10 +127,10 @@ class GameScene: SKScene {
         }
     }
 
-    func layoutHeaderButtons() {
+    func layoutFooterButtons() {
         guard !isThemePreview else { return }
-        hintButton.layoutNextTo(mainButton: mainButton, xOffset: 0)
-        continueButton.layoutNextTo(mainButton: mainButton, xOffset: 0)
+        hintButton.layoutInFooter()
+        continueButton.layoutInFooter()
     }
 
     /// Force update the size of all nodes. Called when the scale setting is changed, or the Zoom button is pressed
@@ -140,7 +148,7 @@ class GameScene: SKScene {
         if !isThemePreview {
             hintButton.updateScale(sceneSize: size, scale: scale)
             continueButton.updateScale(sceneSize: size, scale: scale)
-            layoutHeaderButtons()
+            layoutFooterButtons()
         }
         clearHint()
     }

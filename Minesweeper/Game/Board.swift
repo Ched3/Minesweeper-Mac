@@ -57,6 +57,15 @@ class Board {
         )
     }
 
+    /// Vertical offset applied to every tile so the board sits just below the header.
+    /// The window grows by `GameScene.footerHeight` (centered) to make room for the footer
+    /// buttons, so the board is shifted up by half that amount to stay tucked under the header.
+    /// Theme previews have no footer and keep the original offset.
+    private var verticalOffset: CGFloat {
+        let footerShift = isThemePreview ? 0 : GameScene.footerHeight / 2
+        return (21.5 - footerShift) * scale
+    }
+
     init(
         scale: CGFloat, rows: Int, cols: Int, mines: Int, minesLayout: [(Int, Int)]?,
         isThemePreview: Bool = false, gameMode: GameMode = .standard
@@ -103,7 +112,7 @@ class Board {
         for r in 0..<rows {
             for c in 0..<cols {
                 let x = originX + CGFloat(c) * tileSize.width
-                let y = originY - CGFloat(r) * tileSize.height - (21.5 * scale)
+                let y = originY - CGFloat(r) * tileSize.height - verticalOffset
 
                 tiles[r][c].node.size = tileSize
                 tiles[r][c].node.position = CGPoint(x: x, y: y)
@@ -168,7 +177,7 @@ class Board {
         for r in 0..<rows {
             for c in 0..<cols {
                 let x = originX + CGFloat(c) * tileSize.width
-                let y = originY - CGFloat(r) * tileSize.height - (21.5 * scale)
+                let y = originY - CGFloat(r) * tileSize.height - verticalOffset
 
                 tiles[r][c].node.size = tileSize
                 tiles[r][c].node.position = CGPoint(x: x, y: y)

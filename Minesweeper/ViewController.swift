@@ -69,8 +69,9 @@ class ViewController: NSViewController {
             }
 
             // Consider changing fullSizeContentView in the future
-            view.setFrameSize(
-                NSSize(width: scale * CGFloat(24 + cols * 16), height: scale * CGFloat(67 + rows * 16)))
+            let frameWidth = scale * CGFloat(24 + cols * 16)
+            let frameHeight = scale * (CGFloat(67 + rows * 16) + GameScene.footerHeight)
+            view.setFrameSize(NSSize(width: frameWidth, height: frameHeight))
 
             let scene = GameScene(
                 size: self.skView.frame.size, scale: scale, rows: rows, cols: cols, mines: mines,
@@ -108,10 +109,9 @@ class ViewController: NSViewController {
     @objc func setScale(_: Notification) {
         let scale = Defaults[.General.scale]
 
-        let newSize = NSSize(
-            width: scale * CGFloat(24 + cols * 16),
-            height: scale * CGFloat(67 + rows * 16)
-        )
+        let newWidth = scale * CGFloat(24 + cols * 16)
+        let newHeight = scale * (CGFloat(67 + rows * 16) + GameScene.footerHeight)
+        let newSize = NSSize(width: newWidth, height: newHeight)
         view.setFrameSize(newSize)
         skView.setFrameSize(newSize)
 
