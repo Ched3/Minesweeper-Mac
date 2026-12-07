@@ -48,6 +48,10 @@
 		3BC0A0042F00000400000004 /* GameButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0A0142F00001400000004 /* GameButton.swift */; };
 		3BC0A0052F00000500000005 /* NoGuessGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0A0152F00001500000005 /* NoGuessGenerator.swift */; };
 		3BC0A0062F00000600000006 /* GameMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0A0162F00001600000006 /* GameMode.swift */; };
+		3BC0A0072F00000700000007 /* Confetti.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0A0172F00001700000007 /* Confetti.swift */; };
+		3BC0A0082F00000800000008 /* GameRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0A0182F00001800000008 /* GameRecording.swift */; };
+		3BC0A0092F00000900000009 /* GameOverPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0A0192F00001900000009 /* GameOverPanel.swift */; };
+		3BC0A0102F00001000000010 /* GameScene+Replay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0A01A2F00001A00000010 /* GameScene+Replay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -92,6 +96,10 @@
 		3BC0A0142F00001400000004 /* GameButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameButton.swift; sourceTree = "<group>"; };
 		3BC0A0152F00001500000005 /* NoGuessGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoGuessGenerator.swift; sourceTree = "<group>"; };
 		3BC0A0162F00001600000006 /* GameMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameMode.swift; sourceTree = "<group>"; };
+		3BC0A0172F00001700000007 /* Confetti.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Confetti.swift"; sourceTree = "<group>"; };
+		3BC0A0182F00001800000008 /* GameRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameRecording.swift"; sourceTree = "<group>"; };
+		3BC0A0192F00001900000009 /* GameOverPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameOverPanel.swift"; sourceTree = "<group>"; };
+		3BC0A01A2F00001A00000010 /* GameScene+Replay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameScene+Replay.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -171,6 +179,10 @@
 				3BC0A0132F00001300000003 /* HintOverlay.swift */,
 				3BC0A0152F00001500000005 /* NoGuessGenerator.swift */,
 				3BC0A0162F00001600000006 /* GameMode.swift */,
+				3BC0A0172F00001700000007 /* Confetti.swift */,
+				3BC0A0182F00001800000008 /* GameRecording.swift */,
+				3BC0A0192F00001900000009 /* GameOverPanel.swift */,
+				3BC0A01A2F00001A00000010 /* GameScene+Replay.swift */,
 				3B9DF114289DBBE1007CADA6 /* Number Displays */,
 			);
 			path = Game;
@@ -320,6 +332,10 @@
 				3BC0A0042F00000400000004 /* GameButton.swift in Sources */,
 				3BC0A0052F00000500000005 /* NoGuessGenerator.swift in Sources */,
 				3BC0A0062F00000600000006 /* GameMode.swift in Sources */,
+				3BC0A0072F00000700000007 /* Confetti.swift in Sources */,
+				3BC0A0082F00000800000008 /* GameRecording.swift in Sources */,
+				3BC0A0092F00000900000009 /* GameOverPanel.swift in Sources */,
+				3BC0A0102F00001000000010 /* GameScene+Replay.swift in Sources */,
 			);
 		};
 /* End PBXSourcesBuildPhase section */

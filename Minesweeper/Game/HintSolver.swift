@@ -14,16 +14,51 @@ enum HintSolver {
 
     private static let maxEnumerationCells = 20
 
+    /// Finds the next hint. Mines that can be deduced are treated as if they were flagged, so a
+    /// mine the player simply hasn't marked yet is never offered as the hint. When nothing is
+    /// provably safe, mine probabilities are shown for the remaining uncertain tiles only.
     static func solve(grid: [[SolverCell]], rows: Int, cols: Int, totalMines: Int, flagCount: Int)
         -> HintResult
     {
-        let (safe, mines) = deterministicDeduction(grid: grid, rows: rows, cols: cols)
-        if !safe.isEmpty || !mines.isEmpty {
-            return .deterministic(safe: safe, mines: mines)
+        let (safe, mines) = deduce(grid: grid, rows: rows, cols: cols)
+        if !safe.isEmpty {
+            return .deterministic(safe: safe, mines: [])
+        }
+
+        var probs = probabilities(
+            grid: grid, rows: rows, cols: cols, totalMines: totalMines - flagCount,
+            knownMines: mines)
+        // A tile that is certainly a mine is an "obvious flag", not a useful move.
+        probs = probs.filter { $0.value < 0.9995 }
+        return .probabilities(probs)
+    }
+
+    /// Deterministic deduction from the revealed numbers. Mines found along the way count as
+    /// flags for later steps, so chains of deductions are followed through.
+    /// - Returns: Covered tiles that are provably safe and provably mines (excluding real flags)
+    static func deduce(grid: [[SolverCell]], rows: Int, cols: Int)
+        -> (safe: Set<Coord>, mines: Set<Coord>)
+    {
+        deterministicDeduction(grid: grid, rows: rows, cols: cols)
+    }
+
+    /// Mine probability for every covered, unflagged tile that is not already a known mine.
+    /// - Parameters:
+    ///   - totalMines: Mines not yet covered by a real flag
+    ///   - knownMines: Deduced mines, treated as flagged
+    static func probabilities(
+        grid: [[SolverCell]], rows: Int, cols: Int, totalMines: Int, knownMines: Set<Coord>
+    ) -> [Coord: Double] {
+        var marked = grid
+        for coord in knownMines {
+            let cell = marked[coord.r][coord.c]
+            marked[coord.r][coord.c] = SolverCell(
+                isRevealed: cell.isRevealed, isFlagged: true, revealedNumber: cell.revealedNumber)
         }
         let probs = computeProbabilities(
-            grid: grid, rows: rows, cols: cols, totalMines: totalMines, flagCount: flagCount)
-        return .probabilities(probs)
+            grid: marked, rows: rows, cols: cols, totalMines: totalMines,
+            flagCount: knownMines.count)
+        return probs.filter { coord, _ in !marked[coord.r][coord.c].isFlagged }
     }
 
     private static func deterministicDeduction(
@@ -40,23 +75,23 @@ enum HintSolver {
                     guard let number = grid[r][c].revealedNumber, number > 0 else { continue }
 
                     let neighbors = adjacent(r: r, c: c, rows: rows, cols: cols)
-                    let flaggedCount = neighbors.filter { grid[$0.r][$0.c].isFlagged }.count
+                    let flaggedCount = neighbors.filter {
+                        grid[$0.r][$0.c].isFlagged || mines.contains($0)
+                    }.count
                     let unknown = neighbors.filter {
                         let cell = grid[$0.r][$0.c]
-                        return !cell.isRevealed && !cell.isFlagged
+                        return !cell.isRevealed && !cell.isFlagged && !mines.contains($0)
+                            && !safe.contains($0)
                     }
+                    guard !unknown.isEmpty else { continue }
                     let minesNeeded = number - flaggedCount
 
                     if minesNeeded == 0 {
-                        for coord in unknown where !safe.contains(coord) {
-                            safe.insert(coord)
-                            changed = true
-                        }
-                    } else if minesNeeded == unknown.count && minesNeeded > 0 {
-                        for coord in unknown where !mines.contains(coord) {
-                            mines.insert(coord)
-                            changed = true
-                        }
+                        safe.formUnion(unknown)
+                        changed = true
+                    } else if minesNeeded == unknown.count {
+                        mines.formUnion(unknown)
+                        changed = true
                     }
                 }
             }

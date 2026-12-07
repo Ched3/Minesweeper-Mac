@@ -36,7 +36,8 @@ extension Defaults.Keys {
     }
 
     enum Keys {
-
+        /// Keyboard bindings, keyed by `KeyAction.rawValue`. Missing entries use the default key.
+        static let bindings = Key<[String: String]>("keyBindings", default: [:])
     }
 
     enum BestTimes {

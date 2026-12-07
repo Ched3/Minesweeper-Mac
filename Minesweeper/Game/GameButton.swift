@@ -107,7 +107,8 @@ class GameButton: SKSpriteNode {
 
     /// Centers the button horizontally and vertically in the footer compartment, which spans
     /// from the footer divider (just below the board) down to the bottom border.
-    func layoutInFooter() {
+    /// - Parameter centerX: Horizontal center of the button in scene coordinates
+    func layoutInFooter(centerX: CGFloat = 0) {
         let theme = ThemeManager.shared.current
         let minY = -sceneSize.height / 2
         let dividerHeight = theme.borders.borderMiddle.size().height * buttonScale
@@ -123,7 +124,7 @@ class GameButton: SKSpriteNode {
         let buttonWidth = frame.width
         let buttonHeight = frame.height
         position = CGPoint(
-            x: -buttonWidth / 2,
+            x: centerX - buttonWidth / 2,
             y: centerY + buttonHeight / 2
         )
     }

@@ -31,5 +31,5 @@ Themes are fully compatible with [Minesweeper X](https://www.curtisbright.com/ms
 - [x] [Standard](https://minesweepergame.com/statistics.php) game statistics
 - [x] Saving and loading custom boards using the [Minesweeper Board File (mbf) format](https://mzrg.com/js/mine/make_board.html)
 - [x] Track high scores
-- [ ] Customizable key bindings
+- [x] Customizable key bindings
 - [ ] "Competition mode" for [official rankings](https://minesweepergame.com/ranking-rules.php)

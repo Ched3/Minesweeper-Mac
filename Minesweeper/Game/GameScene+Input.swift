@@ -16,11 +16,7 @@ extension GameScene {
         guard !clickedNode.isEmpty else { return }
 
         if let buttonName = buttonName(from: clickedNode) {
-            if buttonName == "Hint Button" {
-                hintButton.setPressed(true)
-            } else if buttonName == "Continue Button" {
-                continueButton.setPressed(true)
-            }
+            footerButton(named: buttonName)?.setPressed(true)
             return
         }
 
@@ -28,6 +24,7 @@ extension GameScene {
             if name == "Main Button" {
                 mainButton.set(state: .HappyPressed)
             } else if isTileName(name) {
+                if isReplaying { return }
                 if gameState == .Won || gameState == .Lost { return }
                 mainButton.set(state: .Cautious)
 
@@ -54,17 +51,28 @@ extension GameScene {
     override func mouseUp(with event: NSEvent) {
         let clickedNode = self.nodes(at: event.location(in: scene!))
 
+        footerButtons.forEach { $0.setPressed(false) }
+
         if !clickedNode.isEmpty, let buttonName = buttonName(from: clickedNode) {
-            if buttonName == "Hint Button" {
-                hintButton.setPressed(false)
+            switch buttonName {
+            case GameOverPanel.nodeName:
+                dismissGameOverPanel()
+            case "Hint Button":
                 if gameState == .Unstarted || gameState == .InProgress {
                     showHint()
                 }
-            } else if buttonName == "Continue Button" {
-                continueButton.setPressed(false)
+            case "Continue Button":
                 if gameState == .Lost {
                     continueGame()
                 }
+            case "Replay Button":
+                startReplay()
+            case "Stop Replay Button":
+                skipReplay()
+            case "Stats Button":
+                showGameOverPanel(animated: true)
+            default:
+                break
             }
             return
         }
@@ -87,7 +95,7 @@ extension GameScene {
                 mainButton.set(state: .Happy)
                 newGame()
             } else if isTileName(name) {
-                if gameState == .Won || gameState == .Lost { return }
+                if gameState == .Won || gameState == .Lost || isReplaying { return }
 
                 clearHintIfActive()
 
@@ -100,43 +108,69 @@ extension GameScene {
                     return
                 }
 
-                if gameState == .Unstarted {
-                    gameTimer.start()
-                    gameState = .InProgress
-                }
-
-                let snapshot = board.captureSnapshot(
-                    elapsedTime: gameTimer.elapsedTime,
-                    mineCounter: mineCounter.mines
-                )
-                if board.revealAt(r: coords[0], c: coords[1], isChord: isChord) {
-                    lastSnapshot = snapshot
-                    finishGame(won: false)
-                } else if board.revealedTiles == rows * cols - mines {
-                    finishGame(won: true)
-                }
+                playerReveal(r: coords[0], c: coords[1], chord: isChord)
                 isChord = false
             }
         }
     }
 
     override func keyDown(with event: NSEvent) {
-        switch event.charactersIgnoringModifiers?.lowercased() {
-        case "r":
+        if isReplaying && KeyBindings.action(for: event) != .newGame {
+            super.keyDown(with: event)
+            return
+        }
+        switch KeyBindings.action(for: event) {
+        case .newGame:
+            if event.isARepeat { return }
             mainButton.set(state: .Happy)
             newGame()
-        case "x":
-            // Left click: reveal the tile under the cursor
+        case .reveal:
+            // Left click: press the tile (and its neighbors, if chording) under the
+            // cursor to show the highlight. The actual reveal happens on keyUp.
+            if event.isARepeat { return }
             if let name = tileNameUnderCursor() {
-                keyRevealTile(named: name)
+                keyPressTile(named: name)
             }
-        case "z":
+        case .flag:
             // Right click: flag the tile under the cursor
+            if event.isARepeat { return }
             if let name = tileNameUnderCursor() {
                 keyFlagTile(named: name)
             }
         default:
             super.keyDown(with: event)
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        switch KeyBindings.action(for: event) {
+        case .reveal:
+            // Left click release: reveal (or chord) the tile that was pressed.
+            if let name = keyPressTile {
+                keyPressTile = nil
+                keyRevealTile(named: name)
+            }
+        default:
+            super.keyUp(with: event)
+        }
+    }
+
+    /// Presses the given tile (or its neighbors, when it is an uncovered number) to show
+    /// the click highlight, mirroring a left-mouse-down. Records the tile for keyUp.
+    private func keyPressTile(named name: String) {
+        guard isTileName(name) else { return }
+        if gameState == .Won || gameState == .Lost || isReplaying { return }
+
+        let coords = convertLocation(name: name)
+        let tile = board.tileAt(r: coords[0], c: coords[1])!
+
+        keyPressTile = name
+        mainButton.set(state: .Cautious)
+
+        if tile.state == .Covered || tile.state == .Question {
+            tile.pressed()
+        } else if tile.state == .Uncovered && tile.isNumber() {
+            board.adjacentPressAt(r: tile.r, c: tile.c)
         }
     }
 
@@ -164,54 +198,21 @@ extension GameScene {
         let isChordAction = tile.state == .Uncovered && tile.isNumber()
         if tile.state == .Flagged && !isChordAction { return }
 
-        if gameState == .Unstarted {
-            gameTimer.start()
-            gameState = .InProgress
-        }
-
-        let snapshot = board.captureSnapshot(
-            elapsedTime: gameTimer.elapsedTime,
-            mineCounter: mineCounter.mines
-        )
-        if board.revealAt(r: coords[0], c: coords[1], isChord: isChordAction) {
-            lastSnapshot = snapshot
-            finishGame(won: false)
-        } else if board.revealedTiles == rows * cols - mines {
-            finishGame(won: true)
-        }
         mainButton.set(state: .Happy)
+        playerReveal(r: coords[0], c: coords[1], chord: isChordAction)
     }
 
     /// Toggles the flag/question state of the given tile, mirroring a right-click.
     private func keyFlagTile(named name: String) {
         guard isTileName(name) else { return }
-        if gameState == .Won || gameState == .Lost { return }
+        if gameState == .Won || gameState == .Lost || isReplaying { return }
 
         let coords = convertLocation(name: name)
-        let tile = board.tileAt(r: coords[0], c: coords[1])!
-
-        if tile.state == .Flagged {
-            if Defaults[.General.questions] {
-                board.setAt(r: coords[0], c: coords[1], state: .Question)
-            } else {
-                board.setAt(r: coords[0], c: coords[1], state: .Covered)
-            }
-            mineCounter.increment()
-        } else if tile.state == .Covered {
-            board.setAt(r: coords[0], c: coords[1], state: .Flagged)
-            mineCounter.decrement()
-        } else if tile.state == .Question {
-            board.setAt(r: coords[0], c: coords[1], state: .Covered)
-        }
-
-        tile.clearHintOverlay()
-
-        NotificationCenter.default.post(name: .updateStat, object: nil, userInfo: ["Effective": 0])
-        NotificationCenter.default.post(name: .updateStat, object: nil, userInfo: ["Right": 0])
+        playerToggleMark(r: coords[0], c: coords[1])
     }
 
     override func rightMouseDown(with event: NSEvent) {
-        if gameState == .Won || gameState == .Lost { return }
+        if gameState == .Won || gameState == .Lost || isReplaying { return }
         let clickedNode = self.nodes(at: event.location(in: scene!))
         guard !clickedNode.isEmpty else { return }
 
@@ -230,24 +231,7 @@ extension GameScene {
                 return
             }
 
-            if tile.state == .Flagged {
-                if Defaults[.General.questions] {
-                    board.setAt(r: coords[0], c: coords[1], state: .Question)
-                } else {
-                    board.setAt(r: coords[0], c: coords[1], state: .Covered)
-                }
-                mineCounter.increment()
-            } else if tile.state == .Covered {
-                board.setAt(r: coords[0], c: coords[1], state: .Flagged)
-                mineCounter.decrement()
-            } else if tile.state == .Question {
-                board.setAt(r: coords[0], c: coords[1], state: .Covered)
-            }
-
-            tile.clearHintOverlay()
-
-            NotificationCenter.default.post(name: .updateStat, object: nil, userInfo: ["Effective": 0])
-            NotificationCenter.default.post(name: .updateStat, object: nil, userInfo: ["Right": 0])
+            playerToggleMark(r: coords[0], c: coords[1])
         }
     }
 
@@ -260,30 +244,15 @@ extension GameScene {
             if let name = tileName(from: clickedNode) ?? clickedNode.first?.name,
                 isTileName(name)
             {
-                if gameState == .Won || gameState == .Lost {
+                if gameState == .Won || gameState == .Lost || isReplaying {
                     isChord = false
                     return
                 }
 
                 clearHintIfActive()
 
-                if gameState == .Unstarted {
-                    gameTimer.start()
-                    gameState = .InProgress
-                }
-
                 let coords = convertLocation(name: name)
-                let snapshot = board.captureSnapshot(
-                    elapsedTime: gameTimer.elapsedTime,
-                    mineCounter: mineCounter.mines
-                )
-
-                if board.revealAt(r: coords[0], c: coords[1], isChord: true) {
-                    lastSnapshot = snapshot
-                    finishGame(won: false)
-                } else if board.revealedTiles == rows * cols - mines {
-                    finishGame(won: true)
-                }
+                playerReveal(r: coords[0], c: coords[1], chord: true)
             } else if let tileName = currentTile {
                 // If not over a tile, use the last known tile position
                 let coords = convertLocation(name: tileName)
@@ -300,7 +269,7 @@ extension GameScene {
 
         if let name = tileName(from: clickedNode) ?? clickedNode.first?.name {
             if name == "Main Button" { return }
-            if gameState == .Won || gameState == .Lost { return }
+            if gameState == .Won || gameState == .Lost || isReplaying { return }
             guard isTileName(name) else { return }
 
             if currentTile == name {
@@ -331,6 +300,16 @@ extension GameScene {
         }
     }
 
+    /// Names of nodes that act as buttons (footer buttons and the game-over card)
+    private static let clickableNames: Set<String> = [
+        "Hint Button", "Continue Button", "Replay Button", "Stop Replay Button", "Stats Button",
+        GameOverPanel.nodeName,
+    ]
+
+    private func footerButton(named name: String) -> GameButton? {
+        footerButtons.first { $0.name == name && !$0.isHiddenButton }
+    }
+
     private func clearHintIfActive() {
         if hintActive {
             clearHint()
@@ -341,8 +320,8 @@ extension GameScene {
         for node in nodes {
             var current: SKNode? = node
             while let n = current {
-                if n.name == "Hint Button" || n.name == "Continue Button" {
-                    return n.name
+                if let name = n.name, GameScene.clickableNames.contains(name), !n.isHidden {
+                    return name
                 }
                 current = n.parent
             }

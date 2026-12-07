@@ -66,6 +66,9 @@ class Board {
         return (21.5 - footerShift) * scale
     }
 
+    /// Vertical center of the board in scene coordinates
+    var centerY: CGFloat { -verticalOffset }
+
     init(
         scale: CGFloat, rows: Int, cols: Int, mines: Int, minesLayout: [(Int, Int)]?,
         isThemePreview: Bool = false, gameMode: GameMode = .standard
@@ -668,7 +671,7 @@ extension Board {
 
     /// Calculates the 3BV of the current board
     /// - Returns: The total 3BV value
-    private func calculate3BV() -> Int {
+    func calculate3BV() -> Int {
         var marked = Array(repeating: Array(repeating: false, count: cols), count: rows)
         var bvCount = 0
 
@@ -692,5 +695,31 @@ extension Board {
         }
 
         return bvCount
+    }
+
+    /// Counts how much of the board's 3BV the player has completed: openings that have been
+    /// revealed, plus revealed numbers that are not on the edge of an opening.
+    func solved3BV() -> Int {
+        var marked = Array(repeating: Array(repeating: false, count: cols), count: rows)
+        var solved = 0
+
+        for r in 0..<rows {
+            for c in 0..<cols where tiles[r][c].value == .Empty && !marked[r][c] {
+                // Openings are always revealed all at once, so one blank tells us about all of it.
+                if tiles[r][c].state == .Uncovered {
+                    solved += 1
+                }
+                floodFill(marked: &marked, r: r, c: c)
+            }
+        }
+
+        for r in 0..<rows {
+            for c in 0..<cols
+            where !marked[r][c] && tiles[r][c].isNumber() && tiles[r][c].state == .Uncovered {
+                solved += 1
+            }
+        }
+
+        return solved
     }
 }
